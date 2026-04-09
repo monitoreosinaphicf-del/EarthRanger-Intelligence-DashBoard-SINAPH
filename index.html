@@ -422,6 +422,7 @@ async function connect(){
   
   try{
     const authHeader='Token '+token;
+    CONFIG={region:url,url,authHeader,days,token};
     
     btn.textContent='Validando permisos...';
     const testResp = await fetchApiWithFallback(
@@ -431,7 +432,6 @@ async function connect(){
     if(!testResp.ok) throw new Error(`HTTP ${testResp.status} — Token inválido o sin permisos. Revisa que el token sea correcto y no incluyas 'Token ' o 'Bearer '.`);
     
     const regionKey='site_'+btoa(url).substring(0,16);
-    CONFIG={region:url,url,authHeader,days,token};
     localStorage.setItem('er_cfg_'+regionKey,JSON.stringify(CONFIG));
     localStorage.setItem('er_last_region',regionKey);
     hideLogin();
