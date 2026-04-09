@@ -424,11 +424,10 @@ async function connect(){
     const authHeader='Token '+token;
     
     btn.textContent='Validando permisos...';
-    const testUrl=url+'/api/v1.0/activity/events/count/';
-    let testPath=testUrl;
-    const proxy = localStorage.getItem('er_proxy') || '';
-    if(proxy) testPath=proxy+encodeURIComponent(testUrl);
-    const testResp=await fetch(testPath,{headers:{'Authorization':authHeader,'Accept':'application/json'}});
+    const testResp = await fetchApiWithFallback(
+      '/api/v1.0/activity/events/count/',
+      '/api/v1.0/actividad/eventos/conteo/'
+    );
     if(!testResp.ok) throw new Error(`HTTP ${testResp.status} — Token inválido o sin permisos. Revisa que el token sea correcto y no incluyas 'Token ' o 'Bearer '.`);
     
     const regionKey='site_'+btoa(url).substring(0,16);
@@ -518,8 +517,18 @@ function pUrl(url){
   }
   return p + encodeURIComponent(url);
 }
-async function erFetch(path){
-  const r=await fetch(pUrl(CONFIG.url+path),{headers:{'Authorization':CONFIG.authHeader,'Accept':'application/json'}});
+async function fetchApiWithFallback(pathEnglish, pathSpanish){
+  const opts={headers:{'Authorization':CONFIG.authHeader,'Accept':'application/json'}};
+  let res = await fetch(pUrl(CONFIG.url+pathEnglish), opts);
+  if(res.ok) return res;
+  if(res.status===404 && pathSpanish){
+    res = await fetch(pUrl(CONFIG.url+pathSpanish), opts);
+  }
+  return res;
+}
+
+async function erFetch(pathEnglish, pathSpanish){
+  const r = await fetchApiWithFallback(pathEnglish, pathSpanish);
   if(!r.ok) throw new Error(`HTTP ${r.status}`);
   return r.json();
 }
@@ -533,7 +542,10 @@ async function loadData(){
     let events=[],page=1,hasMore=true;
     while(hasMore){
       setLoading(true,`Cargando eventos página ${page}...`);
-      const d=await erFetch(`/api/v1.0/activity/events/?page_size=200&page=${page}&date_after=${sinceStr}&include_details=true`);
+      const d=await erFetch(
+        `/api/v1.0/activity/events/?page_size=200&page=${page}&date_after=${sinceStr}&include_details=true`,
+        `/api/v1.0/actividad/eventos/?page_size=200&page=${page}&date_after=${sinceStr}&include_details=true`
+      );
       const res=(d.data&&d.data.results)||d.results||[];
       events=events.concat(res);
       const nxt=(d.data&&d.data.next)||d.next;
@@ -542,7 +554,10 @@ async function loadData(){
     ALL_EVENTS=events;
     setLoading(true,'Cargando patrullajes...');
     try{
-      const pd=await erFetch(`/api/v1.0/activity/patrols/?page_size=200&date_after=${sinceStr}`);
+      const pd=await erFetch(
+        `/api/v1.0/activity/patrols/?page_size=200&date_after=${sinceStr}`,
+        `/api/v1.0/actividad/patrullas/?page_size=200&date_after=${sinceStr}`
+      );
       ALL_PATROLS=(pd.data&&pd.data.results)||pd.results||[];
     }catch(e){ ALL_PATROLS=[]; }
     processData();
