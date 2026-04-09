@@ -3,6 +3,8 @@
 EarthRanger Proxy Local
 Uso: python proxy.py
 Abre: http://localhost:8765/dashboard
+Si usas GitHub Pages, configura el proxy remoto con una URL como
+http://localhost:8765/proxy?url=
 """
 import json, ssl, urllib.request, urllib.error, urllib.parse, os, mimetypes
 from http.server import HTTPServer, BaseHTTPRequestHandler

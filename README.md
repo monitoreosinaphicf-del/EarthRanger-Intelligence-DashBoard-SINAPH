@@ -1,36 +1,44 @@
 # EarthRanger Intelligence Dashboard
 
-This folder contains a GitHub-ready package for a static EarthRanger dashboard with optional remote proxy support.
+Este repositorio contiene un dashboard estático para EarthRanger con soporte para proxy remoto o local.
 
-## Files
+## Archivos
 
-- `index.html` — dashboard frontend. Contains configuration for EarthRanger API, chart rendering, and remote proxy support.
-- `proxy.py` — simple Python proxy script for forwarding API requests if you want to host your own proxy.
-- `bg_area.jpg` — dashboard background image.
-- `logo_er.png` — EarthRanger logo asset.
-- `logo_icf.png` — ICF logo asset.
-- `redirect.html` — optional redirect page for GitHub Pages or asset routing.
+- `index.html` — interfaz principal del dashboard.
+- `proxy.py` — proxy Python sencillo para reenviar peticiones a la API de EarthRanger y evitar bloqueos CORS.
+- `bg_area.jpg` — imagen de fondo.
+- `logo_er.png` — logo de EarthRanger.
+- `logo_icf.png` — logo del ICF.
+- `redirect.html` — página de redirección útil para GitHub Pages.
 
-## How to use
+## Uso recomendado
 
-1. Create a new GitHub repository.
-2. Upload or push this folder content to the repository root.
-3. Enable GitHub Pages on the repository and set the source to the `main` branch root.
-4. Open the GitHub Pages URL to access the dashboard.
+1. Crea un repositorio nuevo en GitHub.
+2. Empuja este contenido al raíz del repositorio.
+3. Activa GitHub Pages en la rama `main` y usa la carpeta raíz.
+4. Abre la URL de GitHub Pages para acceder al dashboard.
 
-## Remote proxy setup
+> Importante: si usas GitHub Pages, es necesario configurar un proxy remoto porque la API de EarthRanger no devuelve cabeceras CORS permitiendo acceso directo desde el navegador.
 
-- The dashboard includes a `PROXY` configuration field in the settings panel.
-- If you host `proxy.py` on a remote server, enter its URL in the dashboard settings.
-- The dashboard will use the remote proxy for EarthRanger API requests.
+## Configuración del proxy
 
-## Local development
+- En la pantalla de inicio hay un campo `Proxy remoto`.
+- Si ejecutas el proxy localmente, utiliza `http://localhost:8765/proxy?url=`.
+- Si hosteas `proxy.py` en otro servidor, ingresa la URL de ese proxy.
 
-To run the proxy locally:
+## Proxy local
+
+Para ejecutar el proxy en tu máquina local:
 
 ```powershell
 cd "C:\Users\cpleites\Downloads\EarthRanger-Intelligence-DashBoard"
 python proxy.py
 ```
 
-Then open `index.html` in a browser or host it from a local web server.
+Luego en el dashboard pon:
+
+- `Proxy remoto`: `http://localhost:8765/proxy?url=`.
+
+## Nota sobre GitHub Pages
+
+Si abres el dashboard desde `https://<usuario>.github.io/...`, debes configurar el proxy antes de ingresar, porque la API de EarthRanger no permite llamadas directas desde ese origen.
