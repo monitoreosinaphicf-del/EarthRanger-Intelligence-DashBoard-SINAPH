@@ -333,13 +333,20 @@ html,body{height:100%;overflow:hidden;font-family:'Barlow',sans-serif;background
 
 <script>
 // STATE
-let CONFIG = { region:'', url:'', user:'', pass:'', token:'', authHeader:'', days:30 };
+let CONFIG = { region:'', url:'', token:'', authHeader:'', days:30 };
 let ALL_EVENTS = [], FILTERED_EVENTS = [];
 let ALL_PATROLS = [];
 let MAP_INSTANCE = null, MARKER_LAYER = null, TILE_LAYER = null;
 let CHARTS = {};
 let TABLE_VISIBLE = false;
 let REFRESH_TIMER = null;
+
+const MAP_LAYERS = {
+  'dark': 'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+  'satellite': 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  'topo': 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',
+  'streets': 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+};
 
 const CAT_MAP = {
   'monitoreo_biologico':'Monitoreo Biológico','vida_silvestre':'Monitoreo Biológico',
