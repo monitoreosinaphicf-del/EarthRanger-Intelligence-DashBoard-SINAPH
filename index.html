@@ -41,8 +41,6 @@ html,body{height:100%;overflow:hidden;font-family:'Barlow',sans-serif;background
 #btn-connect{width:100%;background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.06em;border:none;border-radius:8px;padding:13px;cursor:pointer;transition:opacity .2s;margin-top:14px;}
 #btn-connect:hover{opacity:.85;}
 #cfg-error{color:var(--danger);font-size:.78rem;margin-top:8px;display:none;width:100%;text-align:center;}
-.login-note{font-size:.72rem;color:#8abdb8;text-align:center;margin-top:8px;line-height:1.4em;}
-.login-note strong{color:#fff;}
 .login-footer{font-size:.66rem;color:#8abdb8;text-align:center;margin-top:14px;}
 
 /* LOADING */
@@ -172,10 +170,6 @@ html,body{height:100%;overflow:hidden;font-family:'Barlow',sans-serif;background
     <div class="login-sub">Sistema Nacional de Áreas Protegidas de Honduras<br>Instituto Nacional de Conservación Forestal</div>
     <div class="cfg-label">URL del sitio EarthRanger</div>
     <input class="cfg-input" id="cfg-url" type="text" placeholder="https://tu-region-sinaph.pamdas.org" style="margin-bottom:8px;"/>
-    <div class="cfg-label">Proxy remoto (opcional)</div>
-    <input class="cfg-input" id="cfg-proxy" type="text" placeholder="http://localhost:8765/proxy?url=" style="margin-bottom:8px;"/>
-    <div class="login-note" id="login-note">Si cargas desde GitHub Pages, ingresa un proxy remoto antes de iniciar sesión. Usa <strong>http://localhost:8765/proxy?url=</strong> para pruebas locales.</div>
-    <div style="text-align:center;font-size:.65rem;color:#6a9a95;margin-bottom:8px;">Credenciales</div>
     <div class="cfg-label">Token de acceso</div>
     <input class="cfg-input" id="cfg-token" type="password" placeholder="Tu token API..." style="margin-bottom:8px;"/>
     <div style="width:100%;">
@@ -403,15 +397,12 @@ function switchRegion(){
 
 async function connect(){
   const url     = document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
-  const proxy   = document.getElementById('cfg-proxy').value.trim();
   const token   = document.getElementById('cfg-token').value.trim();
   const days    = parseInt(document.getElementById('cfg-days').value)||30;
   
   if(!url){ showErr('Completa la URL.'); return; }
   if(!token){ showErr('Ingresa un token de acceso.'); return; }
-  if(location.origin.includes('github.io') && !proxy){ showErr('GitHub Pages necesita un proxy remoto. Ingresa la URL del proxy y vuelve a intentar.'); return; }
   
-  if(proxy) localStorage.setItem('er_proxy', proxy);
   const btn=document.getElementById('btn-connect');
   btn.textContent='Verificando acceso...'; btn.disabled=true;
   document.getElementById('cfg-error').style.display='none';
@@ -421,11 +412,14 @@ async function connect(){
     
     btn.textContent='Validando permisos...';
     const testUrl=url+'/api/v1.0/activity/events/count/';
-    const testResp=await fetch(pUrl(testUrl),{headers:{'Authorization':authHeader,'Accept':'application/json'}});
+    let testPath=testUrl;
+    const proxy = localStorage.getItem('er_proxy') || '';
+    if(proxy) testPath=proxy+encodeURIComponent(testUrl);
+    const testResp=await fetch(testPath,{headers:{'Authorization':authHeader,'Accept':'application/json'}});
     if(!testResp.ok) throw new Error(`HTTP ${testResp.status} — Token inválido o sin permisos.`);
     
     const regionKey='site_'+btoa(url).substring(0,16);
-    CONFIG={region:url,url,proxy,authHeader,days,token};
+    CONFIG={region:url,url,authHeader,days,token};
     localStorage.setItem('er_cfg_'+regionKey,JSON.stringify(CONFIG));
     localStorage.setItem('er_last_region',regionKey);
     hideLogin();
@@ -802,6 +796,10 @@ window.addEventListener('DOMContentLoaded',()=>{
         document.getElementById('cfg-url').value=c.url||'';
         document.getElementById('cfg-token').value=c.token||'';
         document.getElementById('cfg-days').value=c.days||30;
+        if(c.proxy) {
+          localStorage.setItem('er_proxy', c.proxy);
+          document.getElementById('s-proxy-url').value = c.proxy;
+        }
         
         // Si hay authHeader guardado, conecta automáticamente
         if(c.url&&c.authHeader){
