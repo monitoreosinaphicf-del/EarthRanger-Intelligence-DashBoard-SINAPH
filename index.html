@@ -477,8 +477,6 @@ function loadSettings(){
   // Load proxy
   const proxy = localStorage.getItem('er_proxy') || '';
   document.getElementById('s-proxy-url').value = proxy;
-  const proxyInput = document.getElementById('cfg-proxy');
-  if(proxyInput) proxyInput.value = proxy;
 }
 
 // REFRESH
