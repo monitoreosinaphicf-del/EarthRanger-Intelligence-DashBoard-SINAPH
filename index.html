@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EarthRanger SINAPH · ICF</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@300;400;500;600;700&family=Barlow+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --teal:#2a9d8f; --teal-dark:#1a7a6e; --teal-light:#3dbfb0;
+  --green:#52b788; --green-dark:#2d6a4f;
+  --bg:#0f2624; --surface:#1a3a36; --surface2:#24504a;
+  --border:#2d5f56; --border2:#3a7569;
+  --text:#e8f4f2; --text-mid:#8abdb8; --text-dim:#6a9a95;
+  --success:#52b788; --danger:#e76f51; --warning:#e9c46a;
+  --radius:10px; --shadow:0 4px 20px rgba(0,0,0,.5);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:'Barlow',sans-serif;background:var(--bg);color:var(--text);}
+
+/* LOGIN */
+#login-screen{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;}
+#login-bg{position:absolute;inset:0;background:url('bg_area.jpg') center/cover no-repeat;filter:brightness(0.35) saturate(0.8);z-index:-1;}
+.login-box{background:linear-gradient(135deg,rgba(42,157,143,.15),rgba(82,183,136,.1));border:1px solid rgba(61,191,176,.3);border-radius:18px;padding:36px 40px;width:470px;max-width:95vw;box-shadow:0 8px 40px rgba(0,0,0,.3);backdrop-filter:blur(16px);display:flex;flex-direction:column;align-items:center;}
+.login-logos{display:flex;align-items:center;justify-content:center;gap:20px;margin-bottom:18px;width:100%;}
+.login-logos img{height:48px;object-fit:contain;background:transparent;mix-blend-mode:screen;filter:brightness(1.2);}
+.login-div{width:1px;height:40px;background:var(--border2);}
+.login-title{font-family:'Barlow Condensed',sans-serif;font-size:1.25rem;font-weight:700;color:#fff;text-align:center;margin-bottom:4px;}
+.login-title span{color:#3dbfb0;}
+.login-sub{font-size:.78rem;color:#b0e0dc;text-align:center;margin-bottom:22px;}
+.cfg-label{font-size:.7rem;color:#8abdb8;letter-spacing:.1em;text-transform:uppercase;margin-bottom:5px;font-weight:600;align-self:flex-start;width:100%;}
+.cfg-input{width:100%;background:rgba(255,255,255,.08);border:1px solid rgba(61,191,176,.4);border-radius:8px;color:var(--text);font-size:.85rem;padding:10px 14px;margin-bottom:12px;outline:none;transition:border .2s;}
+.cfg-input::placeholder{color:rgba(255,255,255,.4);}
+
+.cfg-input:focus{border-color:#3dbfb0;}
+.cfg-row{display:flex;gap:10px;width:100%;}
+.cfg-row .cfg-input{margin-bottom:0;}
+#btn-connect{width:100%;background:linear-gradient(135deg,var(--teal-dark),var(--teal));color:#fff;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:1rem;letter-spacing:.06em;border:none;border-radius:8px;padding:13px;cursor:pointer;transition:opacity .2s;margin-top:14px;}
+#btn-connect:hover{opacity:.85;}
+#cfg-error{color:var(--danger);font-size:.78rem;margin-top:8px;display:none;width:100%;text-align:center;}
+.login-footer{font-size:.66rem;color:#8abdb8;text-align:center;margin-top:14px;}
+
+/* LOADING */
+#loading{position:fixed;inset:0;z-index:500;background:rgba(13,31,30,.88);backdrop-filter:blur(4px);display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;}
+.spinner{width:34px;height:34px;border-radius:50%;border:3px solid var(--border2);border-top-color:var(--teal);animation:spin .8s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+#loading p{font-size:.85rem;color:var(--text-mid);}
+
+/* HEADER */
+#header{display:flex;align-items:center;justify-content:space-between;padding:0 16px;height:52px;background:var(--surface);border-bottom:1px solid var(--border2);flex-shrink:0;}
+.hdr-left{display:flex;align-items:center;gap:12px;}
+.hdr-logos{display:flex;align-items:center;gap:10px;}
+.hdr-logos img{height:32px;object-fit:contain;background:transparent;mix-blend-mode:screen;filter:brightness(1.2);}
+.hdr-sep{width:1px;height:26px;background:var(--border2);}
+.hdr-title{font-family:'Barlow Condensed',sans-serif;font-size:.95rem;font-weight:700;letter-spacing:.04em;color:var(--text);line-height:1.2;}
+.hdr-title small{display:block;font-size:.63rem;color:var(--text-mid);font-weight:400;letter-spacing:.06em;}
+.hdr-right{display:flex;align-items:center;gap:8px;}
+.pill{display:flex;align-items:center;gap:6px;background:rgba(255,255,255,.05);border:1px solid var(--border2);border-radius:20px;padding:4px 11px;font-size:.72rem;color:var(--text-mid);}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--text-dim);}
+.dot.on{background:var(--success);box-shadow:0 0 6px var(--success);}
+.hbtn{background:rgba(255,255,255,.05);border:1px solid var(--border2);color:var(--text-mid);border-radius:7px;padding:5px 11px;font-size:.75rem;cursor:pointer;transition:all .2s;font-family:'Barlow',sans-serif;}
+.hbtn:hover{border-color:var(--teal);color:var(--teal);}
+#last-upd{font-size:.68rem;color:var(--text-dim);}
+
+/* LAYOUT */
+#app{display:none;flex-direction:column;height:calc(100vh - 52px);}
+#main{display:grid;grid-template-columns:210px 1fr 1fr 1fr;grid-template-rows:400px 1fr;flex:1;overflow:hidden;position:relative;}
+
+/* SIDEBAR */
+#sidebar{background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;padding:12px 11px;display:flex;flex-direction:column;gap:14px;grid-column:1;grid-row:1/3;}
+.s-title{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;color:var(--teal);letter-spacing:.14em;text-transform:uppercase;margin-bottom:6px;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+.stat-card{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:7px 9px;}
+.stat-card.full{grid-column:1/-1;}
+.stat-card .sv{font-family:'Barlow Condensed',sans-serif;font-size:1.3rem;font-weight:700;color:var(--teal-light);line-height:1;}
+.stat-card.pat .sv{color:var(--green);}
+.stat-card.thr .sv{color:var(--danger);}
+.stat-card .sl{font-size:.63rem;color:var(--text-dim);margin-top:2px;}
+.search-wrap{position:relative;}
+.search-wrap input{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:.78rem;padding:6px 9px 6px 28px;outline:none;transition:border .2s;}
+.search-wrap input:focus{border-color:var(--teal);}
+.s-icon{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-size:.75rem;color:var(--text-dim);}
+.date-row{display:flex;flex-direction:column;gap:5px;}
+.date-row input{background:var(--surface2);border:1px solid var(--border);border-radius:7px;color:var(--text);font-size:.76rem;padding:6px 9px;outline:none;width:100%;}
+.date-row input:focus{border-color:var(--teal);}
+#cat-list{display:flex;flex-direction:column;gap:3px;max-height:180px;overflow-y:auto;}
+.cat-item{display:flex;align-items:center;gap:6px;padding:4px 7px;border-radius:6px;cursor:pointer;font-size:.76rem;color:var(--text-mid);transition:background .15s;}
+.cat-item:hover{background:var(--surface2);}
+.cat-cb{accent-color:var(--teal);width:12px;height:12px;cursor:pointer;}
+.cat-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.cat-count{margin-left:auto;background:var(--surface2);border-radius:8px;padding:1px 5px;font-size:.65rem;color:var(--text-dim);}
+.s-btn{width:100%;border:none;border-radius:7px;padding:8px;font-size:.78rem;font-family:'Barlow',sans-serif;cursor:pointer;transition:all .2s;}
+.s-btn.primary{background:var(--teal-dark);color:#fff;font-weight:600;}
+.s-btn.primary:hover{background:var(--teal);}
+.s-btn.ghost{background:none;border:1px solid var(--border);color:var(--text-dim);margin-top:4px;}
+.s-btn.ghost:hover{border-color:var(--danger);color:var(--danger);}
+
+/* MAP */
+#map-wrap{position:relative;overflow:hidden;grid-column:2/5;grid-row:1;border-bottom:1px solid var(--border);}
+#map{width:100%;height:100%;}
+#map-controls{position:absolute;top:10px;right:10px;z-index:1000;display:flex;flex-direction:column;gap:5px;}
+.map-btn{background:rgba(18,34,32,.92);border:1px solid var(--border2);color:var(--text-mid);border-radius:7px;padding:5px 9px;font-size:.7rem;cursor:pointer;transition:all .2s;backdrop-filter:blur(4px);white-space:nowrap;}
+.map-btn:hover,.map-btn.active{border-color:var(--teal);color:var(--teal);}
+#map-count{position:absolute;bottom:10px;left:10px;z-index:1000;background:rgba(18,34,32,.92);border:1px solid var(--border2);border-radius:7px;padding:5px 11px;font-size:.73rem;color:var(--text-mid);backdrop-filter:blur(4px);}
+#map-count strong{color:var(--teal-light);font-family:'Barlow Condensed',sans-serif;font-size:.9rem;}
+#map-legend{position:absolute;bottom:10px;right:10px;z-index:1000;background:rgba(18,34,32,.92);border:1px solid var(--border2);border-radius:9px;padding:9px 12px;min-width:130px;backdrop-filter:blur(4px);}
+#map-legend h4{font-size:.63rem;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px;font-weight:700;}
+.leg-item{display:flex;align-items:center;gap:6px;font-size:.7rem;color:var(--text-mid);margin-bottom:4px;}
+.leg-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+
+/* CHARTS */
+#charts-panel{background:var(--surface);border-left:none;overflow-y:auto;display:grid;grid-template-columns:1fr 1fr 1fr;grid-column:2/5;grid-row:2;gap:1px;}
+.chart-card{padding:11px 13px;border-right:1px solid var(--border);border-bottom:1px solid var(--border);}
+.chart-card h3{font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;color:var(--teal);text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;}
+.chart-wrap{position:relative;height:120px;}
+.chart-wrap.md{height:120px;}
+
+/* TABLE */
+#table-panel{display:none;position:absolute;inset:0;left:210px;top:52px;background:var(--surface);z-index:100;flex-direction:column;}
+#table-panel.visible{display:flex;}
+.tbl-header{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;border-bottom:1px solid var(--border);flex-shrink:0;}
+.tbl-header span{font-family:'Barlow Condensed',sans-serif;font-size:.82rem;color:var(--teal);font-weight:700;letter-spacing:.08em;}
+.tbl-close{background:none;border:1px solid var(--border);color:var(--text-dim);border-radius:6px;padding:3px 9px;cursor:pointer;font-size:.72rem;}
+#tbl-wrap{overflow-y:auto;flex:1;}
+#events-table{width:100%;border-collapse:collapse;font-size:.76rem;}
+#events-table th{text-align:left;padding:7px 11px;background:var(--surface2);color:var(--text-dim);font-size:.65rem;text-transform:uppercase;letter-spacing:.08em;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10;}
+#events-table td{padding:7px 11px;border-bottom:1px solid var(--border);color:var(--text-mid);vertical-align:middle;}
+#events-table tr:hover td{background:var(--surface2);}
+.badge{display:inline-block;padding:2px 7px;border-radius:9px;font-size:.65rem;font-weight:600;}
+#toggle-table{position:absolute;bottom:10px;right:10px;z-index:200;background:var(--surface2);border:1px solid var(--teal);color:var(--teal);border-radius:7px;padding:5px 11px;font-size:.72rem;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;transition:all .2s;}
+#toggle-table:hover{background:var(--teal-dark);color:#fff;}
+
+/* SETTINGS */
+#settings-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);z-index:8000;display:none;align-items:center;justify-content:center;}
+#settings-overlay.open{display:flex;}
+#settings-box{background:var(--surface);border:1px solid var(--border2);border-radius:14px;padding:28px;width:400px;max-width:95vw;}
+#settings-box h2{font-family:'Barlow Condensed',sans-serif;font-size:1.1rem;color:var(--teal-light);margin-bottom:18px;}
+.setting-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.setting-row label{font-size:.8rem;color:var(--text-mid);}
+.setting-row input[type=range]{width:110px;accent-color:var(--teal);}
+.setting-row input[type=number],.setting-row select{background:var(--bg);border:1px solid var(--border2);border-radius:6px;color:var(--text);font-size:.8rem;padding:4px 8px;width:90px;outline:none;}
+.setting-val{font-size:.75rem;color:var(--teal);min-width:30px;text-align:right;}
+#btn-settings-save{width:100%;margin-top:16px;background:var(--teal-dark);color:#fff;border:none;border-radius:7px;padding:9px;font-size:.85rem;cursor:pointer;font-family:'Barlow Condensed',sans-serif;font-weight:700;}
+
+::-webkit-scrollbar{width:4px;height:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px;}
+.leaflet-popup-content-wrapper{background:var(--surface2)!important;border:1px solid var(--border2)!important;border-radius:9px!important;color:var(--text)!important;box-shadow:var(--shadow)!important;}
+.leaflet-popup-tip{background:var(--surface2)!important;}
+.pu-title{font-family:'Barlow Condensed',sans-serif;font-size:.88rem;color:var(--teal-light);margin-bottom:5px;font-weight:700;}
+.pu-row{font-size:.73rem;color:var(--text-mid);margin-bottom:2px;}
+.pu-row strong{color:var(--text);}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div id="login-bg"></div>
+  <div id="login-box">
+    <div class="login-logos">
+      <img src="logo_icf.png" alt="ICF" onerror="this.style.display='none'">
+      <div class="login-div"></div>
+      <img src="logo_er.png" alt="EarthRanger" onerror="this.style.display='none'">
+    </div>
+    <div class="login-title">Monitoreo <span>EarthRanger-SINAPH</span></div>
+    <div class="login-sub">Sistema Nacional de Áreas Protegidas de Honduras<br>Instituto Nacional de Conservación Forestal</div>
+    <div class="cfg-label">URL del sitio EarthRanger</div>
+    <input class="cfg-input" id="cfg-url" type="text" placeholder="https://tu-region-sinaph.pamdas.org" style="margin-bottom:8px;"/>
+    <div style="text-align:center;font-size:.65rem;color:#6a9a95;margin-bottom:8px;">Credenciales</div>
+    <div class="cfg-label">Token de acceso</div>
+    <input class="cfg-input" id="cfg-token" type="password" placeholder="Tu token API..." style="margin-bottom:8px;"/>
+    <div style="width:100%;">
+      <div class="cfg-label">Días a cargar</div>
+      <input class="cfg-input" id="cfg-days" type="number" value="30" min="1" max="365"/>
+    </div>
+    <button id="btn-connect" onclick="connect()">Ingresar al Sistema →</button>
+    <div id="cfg-error"></div>
+    <div class="login-footer">ICF · SINAPH · EarthRanger — Sistema de Monitoreo de Áreas Protegidas</div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loading"><div class="spinner"></div><p id="loading-msg">Cargando datos...</p></div>
+
+<!-- SETTINGS -->
+<div id="settings-overlay">
+  <div id="settings-box">
+    <h2>⚙ Ajustes del Dashboard</h2>
+    <div class="setting-row">
+      <label>Altura de gráficos (px)</label>
+      <input type="range" id="s-chart-h" min="100" max="260" value="140" oninput="applySettings()">
+      <span class="setting-val" id="s-chart-h-val">140</span>
+    </div>
+    <div class="setting-row">
+      <label>Panel gráficos (px)</label>
+      <input type="range" id="s-panel-w" min="220" max="420" value="290" oninput="applySettings()">
+      <span class="setting-val" id="s-panel-w-val">290</span>
+    </div>
+    <div class="setting-row">
+      <label>Sidebar (px)</label>
+      <input type="range" id="s-sidebar-w" min="160" max="320" value="210" oninput="applySettings()">
+      <span class="setting-val" id="s-sidebar-w-val">210</span>
+    </div>
+    <div class="setting-row">
+      <label>Auto-refresh (min)</label>
+      <input type="number" id="s-refresh" min="5" max="120" value="30">
+    </div>
+    <div class="setting-row">
+      <label>Capa de mapa por defecto</label>
+      <select id="s-default-layer">
+        <option value="dark">Oscuro</option>
+        <option value="satellite">Satélite</option>
+        <option value="topo">Topográfico</option>
+        <option value="streets">Calles</option>
+      </select>
+    </div>
+    <div class="setting-row">
+      <label>URL del proxy remoto</label>
+      <input type="text" id="s-proxy-url" placeholder="https://tu-proxy.com/proxy?url=" style="width:200px;">
+    </div>
+    <button id="btn-settings-save" onclick="closeSettings()">Guardar y cerrar</button>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div id="header">
+  <div class="hdr-left">
+    <div class="hdr-logos">
+      <img src="logo_icf.png" alt="ICF" onerror="this.style.display='none'">
+      <div class="hdr-sep"></div>
+      <img src="logo_er.png" alt="EarthRanger" onerror="this.style.display='none'">
+    </div>
+    <div class="hdr-title">Monitoreo EarthRanger-SINAPH<small id="site-label">Sistema Nacional de Áreas Protegidas</small></div>
+  </div>
+  <div class="hdr-right">
+    <span id="last-upd"></span>
+    <div class="pill"><div class="dot" id="status-dot"></div><span id="status-text">Desconectado</span></div>
+    <select id="region-selector" onchange="switchRegion()" style="background:rgba(255,255,255,.05);border:1px solid var(--border2);color:var(--text-mid);border-radius:7px;padding:5px 8px;font-size:.75rem;font-family:'Barlow',sans-serif;cursor:pointer;outline:none;" title="Cambiar región">
+      <option value="">Cargar región...</option>
+    </select>
+    <button class="hbtn" onclick="loadData()">↻ Actualizar</button>
+    <button class="hbtn" onclick="showSettings()">⚙ Ajustes</button>
+    <button class="hbtn" onclick="showLogin()">⬡ Reconectar</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div id="main">
+    <!-- SIDEBAR -->
+    <div id="sidebar">
+      <div>
+        <div class="s-title">Resumen</div>
+        <div class="stat-grid">
+          <div class="stat-card full"><div class="sv" id="stat-total">—</div><div class="sl">Total Eventos</div></div>
+          <div class="stat-card pat"><div class="sv" id="stat-pat">—</div><div class="sl">Patrullajes</div></div>
+          <div class="stat-card"><div class="sv" id="stat-cats">—</div><div class="sl">Categorías</div></div>
+          <div class="stat-card thr"><div class="sv" id="stat-thr">—</div><div class="sl">Amenazas</div></div>
+          <div class="stat-card"><div class="sv" id="stat-geo">—</div><div class="sl">Con ubicación</div></div>
+        </div>
+      </div>
+      <div>
+        <div class="s-title">Buscar</div>
+        <div class="search-wrap"><span class="s-icon">🔍</span><input type="text" id="search-input" placeholder="Buscar eventos..."/></div>
+      </div>
+      <div>
+        <div class="s-title">Rango de Fechas</div>
+        <div class="date-row">
+          <input type="date" id="date-start"/>
+          <input type="date" id="date-end"/>
+        </div>
+      </div>
+      <div>
+        <div class="s-title">Categoría</div>
+        <div id="cat-list"><div style="font-size:.73rem;color:var(--text-dim);padding:6px;">Cargando...</div></div>
+      </div>
+      <div>
+        <div class="s-title">Estado</div>
+        <div style="display:flex;flex-direction:column;gap:3px;">
+          <label class="cat-item"><input type="checkbox" class="state-cb" value="active" checked> <span style="font-size:.75rem;">Activo</span></label>
+          <label class="cat-item"><input type="checkbox" class="state-cb" value="new" checked> <span style="font-size:.75rem;">Nuevo</span></label>
+          <label class="cat-item"><input type="checkbox" class="state-cb" value="resolved" checked> <span style="font-size:.75rem;">Resuelto</span></label>
+        </div>
+      </div>
+      <div>
+        <button class="s-btn primary" onclick="applyFilters()">Aplicar Filtros</button>
+        <button class="s-btn ghost" onclick="clearFilters()">Limpiar</button>
+      </div>
+    </div>
+
+    <!-- MAP -->
+    <div id="map-wrap">
+      <div id="map"></div>
+      <div id="map-controls">
+        <button class="map-btn active" onclick="setLayer('dark')" id="lyr-dark">🌑 Oscuro</button>
+        <button class="map-btn" onclick="setLayer('satellite')" id="lyr-satellite">🛰 Satélite</button>
+        <button class="map-btn" onclick="setLayer('topo')" id="lyr-topo">🏔 Topográfico</button>
+        <button class="map-btn" onclick="setLayer('streets')" id="lyr-streets">🗺 Calles</button>
+      </div>
+      <div id="map-count">Cargando...</div>
+      <div id="map-legend"><h4>Categorías</h4><div id="legend-items"></div></div>
+    </div>
+
+    <!-- CHARTS -->
+    <div id="charts-panel">
+      <div class="chart-card"><h3>Por Categoría</h3><div class="chart-wrap md"><canvas id="pie-chart"></canvas></div></div>
+      <div class="chart-card"><h3>Eventos por Fecha</h3><div class="chart-wrap"><canvas id="bar-chart"></canvas></div></div>
+      <div class="chart-card"><h3>Prioridad de Amenazas</h3><div class="chart-wrap"><canvas id="pri-chart"></canvas></div></div>
+      <div class="chart-card"><h3>Patrullajes por Tipo</h3><div class="chart-wrap"><canvas id="pat-chart"></canvas></div></div>
+      <div class="chart-card"><h3>Tendencia Acumulada</h3><div class="chart-wrap"><canvas id="line-chart"></canvas></div></div>
+    </div>
+
+    <!-- TABLE -->
+    <div id="table-panel">
+      <div class="tbl-header">
+        <span>EVENTOS · <span id="tbl-count" style="color:var(--text-mid);font-weight:400;"></span></span>
+        <button class="tbl-close" onclick="toggleTable()">✕ Cerrar</button>
+      </div>
+      <div id="tbl-wrap">
+        <table id="events-table">
+          <thead><tr><th>Fecha</th><th>Categoría</th><th>Tipo</th><th>Título</th><th>Prioridad</th><th>Estado</th><th>Reportado por</th><th>Coords</th></tr></thead>
+          <tbody id="table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <button id="toggle-table" onclick="toggleTable()">📋 Ver Tabla</button>
+  </div>
+</div>
+
+<script>
+// STATE
+let CONFIG = { region:'', url:'', user:'', pass:'', token:'', authHeader:'', days:30 };
+let ALL_EVENTS = [], FILTERED_EVENTS = [];
+let ALL_PATROLS = [];
+let MAP_INSTANCE = null, MARKER_LAYER = null, TILE_LAYER = null;
+let CHARTS = {};
+let TABLE_VISIBLE = false;
+let REFRESH_TIMER = null;
+
+const CAT_MAP = {
+  'monitoreo_biologico':'Monitoreo Biológico','vida_silvestre':'Monitoreo Biológico',
+  'fauna':'Monitoreo Biológico','flora':'Monitoreo Biológico','flora_2':'Monitoreo Biológico',
+  'colecta_de_flora_2':'Monitoreo Biológico','colecta de flora 2.0':'Monitoreo Biológico',
+  'monitoreo biologico':'Monitoreo Biológico','vida':'Monitoreo Biológico','silvestre':'Monitoreo Biológico',
+  'amenaza':'Monitoreo de Amenazas','amenazas':'Monitoreo de Amenazas',
+  'monitoreo_amenazas':'Monitoreo de Amenazas','descombro':'Monitoreo de Amenazas',
+  'incendio':'Monitoreo de Amenazas','tala':'Monitoreo de Amenazas','quema':'Monitoreo de Amenazas',
+  'monitoreo de amenazas':'Monitoreo de Amenazas',
+  'actividad':'Monitoreo de Actividades','actividades':'Monitoreo de Actividades',
+  'monitoreo_actividades':'Monitoreo de Actividades','patrullaje':'Monitoreo de Actividades',
+  'informacion de patrullaje2.0':'Monitoreo de Actividades','informacion patrullaje2.0':'Monitoreo de Actividades',
+  'informacion_patrullaje':'Monitoreo de Actividades','información patrullaje':'Monitoreo de Actividades',
+  'monitoreo de actividades':'Monitoreo de Actividades',
+  'gestion':'Gestión Técnica de Incidentes','incidente':'Gestión Técnica de Incidentes',
+  'gestion_tecnica':'Gestión Técnica de Incidentes','gestión técnica':'Gestión Técnica de Incidentes',
+  'gestion tecnica de incidentes':'Gestión Técnica de Incidentes','gestión técnica de incidentes':'Gestión Técnica de Incidentes',
+};
+const CAT_COLORS = {
+  'Monitoreo Biológico':'#52b788',
+  'Monitoreo de Amenazas':'#e76f51',
+  'Monitoreo de Actividades':'#e9c46a',
+  'Gestión Técnica de Incidentes':'#4895ef',
+};
+
+// LOGIN
+function showLogin(){ document.getElementById('login-screen').style.display='flex'; }
+function hideLogin(){ document.getElementById('login-screen').style.display='none'; }
+function updateRegionSelector(){
+  const select=document.getElementById('region-selector');
+  select.innerHTML='<option value="">Cargar región...</option>';
+  const keys=Object.keys(localStorage).filter(k=>k.startsWith('er_cfg_'));
+  keys.forEach(k=>{
+    const cfg=JSON.parse(localStorage.getItem(k));
+    const opt=document.createElement('option');
+    opt.value=k;
+    opt.textContent=cfg.region||k.replace('er_cfg_','');
+    if(CONFIG.region===cfg.region) opt.selected=true;
+    select.appendChild(opt);
+  });
+}
+function switchRegion(){
+  const key=document.getElementById('region-selector').value;
+  if(!key) return;
+  const saved=localStorage.getItem(key);
+  if(!saved) return;
+  CONFIG=JSON.parse(saved);
+  localStorage.setItem('er_last_region',key);
+  document.getElementById('site-label').textContent=CONFIG.region;
+  ALL_EVENTS=[];
+  FILTERED_EVENTS=[];
+  loadData();
+}
+
+async function connect(){
+  const url     = document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
+  const token   = document.getElementById('cfg-token').value.trim();
+  const days    = parseInt(document.getElementById('cfg-days').value)||30;
+  
+  if(!url){ showErr('Completa la URL.'); return; }
+  if(!token){ showErr('Ingresa un token de acceso.'); return; }
+  
+  const btn=document.getElementById('btn-connect');
+  btn.textContent='Verificando acceso...'; btn.disabled=true;
+  document.getElementById('cfg-error').style.display='none';
+  
+  try{
+    const authHeader='Token '+token;
+    
+    btn.textContent='Validando permisos...';
+    const testUrl=url+'/api/v1.0/activity/events/count/';
+    const testResp=await fetch(testUrl,{headers:{'Authorization':authHeader,'Accept':'application/json'}});
+    if(!testResp.ok) throw new Error(`HTTP ${testResp.status} — Token inválido o sin permisos.`);
+    
+    const regionKey='site_'+btoa(url).substring(0,16);
+    CONFIG={region:url,url,authHeader,days,token};
+    localStorage.setItem('er_cfg_'+regionKey,JSON.stringify(CONFIG));
+    localStorage.setItem('er_last_region',regionKey);
+    hideLogin();
+    document.getElementById('site-label').textContent=url;
+    document.getElementById('app').style.display='flex';
+    updateRegionSelector();
+    initMap();
+    await loadData();
+    startRefresh();
+  }catch(e){ showErr('❌ '+e.message); }
+  finally{ btn.textContent='Ingresar al Sistema →'; btn.disabled=false; }
+}
+function showErr(m){ const el=document.getElementById('cfg-error'); el.textContent=m; el.style.display='block'; }
+
+// SETTINGS
+function showSettings(){ document.getElementById('settings-overlay').classList.add('open'); }
+function closeSettings(){
+  document.getElementById('settings-overlay').classList.remove('open');
+  const rm=parseInt(document.getElementById('s-refresh').value)||30;
+  startRefresh(rm);
+  localStorage.setItem('er_settings',JSON.stringify({
+    chartH:document.getElementById('s-chart-h').value,
+    panelW:document.getElementById('s-panel-w').value,
+    sidebarW:document.getElementById('s-sidebar-w').value,
+    refresh:rm,
+    defaultLayer:document.getElementById('s-default-layer').value
+  }));
+  // Save proxy
+  localStorage.setItem('er_proxy', document.getElementById('s-proxy-url').value.trim());
+}
+function applySettings(){
+  const h=document.getElementById('s-chart-h').value;
+  const pw=document.getElementById('s-panel-w').value;
+  const sw=document.getElementById('s-sidebar-w').value;
+  document.getElementById('s-chart-h-val').textContent=h;
+  document.getElementById('s-panel-w-val').textContent=pw;
+  document.getElementById('s-sidebar-w-val').textContent=sw;
+  document.querySelectorAll('.chart-wrap').forEach(el=>el.style.height=h+'px');
+  document.getElementById('main').style.gridTemplateColumns=`${sw}px 1fr 1fr 1fr`;
+  document.getElementById('table-panel').style.left=sw+'px';
+  if(MAP_INSTANCE) setTimeout(()=>MAP_INSTANCE.invalidateSize(),200);
+}
+function loadSettings(){
+  const s=localStorage.getItem('er_settings');
+  if(!s) return;
+  try{
+    const c=JSON.parse(s);
+    if(c.chartH) document.getElementById('s-chart-h').value=c.chartH;
+    if(c.panelW) document.getElementById('s-panel-w').value=c.panelW;
+    if(c.sidebarW) document.getElementById('s-sidebar-w').value=c.sidebarW;
+    if(c.refresh) document.getElementById('s-refresh').value=c.refresh;
+    if(c.defaultLayer) document.getElementById('s-default-layer').value=c.defaultLayer;
+    applySettings();
+  }catch(e){}
+  // Load proxy
+  const proxy = localStorage.getItem('er_proxy') || '';
+  document.getElementById('s-proxy-url').value = proxy;
+}
+
+// REFRESH
+function startRefresh(min){
+  if(REFRESH_TIMER) clearInterval(REFRESH_TIMER);
+  REFRESH_TIMER=setInterval(()=>{ if(ALL_EVENTS.length>0) loadData(); },(min||30)*60*1000);
+}
+
+// PROXY
+function pUrl(url){
+  const p = localStorage.getItem('er_proxy') || '';
+  return p ? p + encodeURIComponent(url) : url;
+}
+async function erFetch(path){
+  const r=await fetch(pUrl(CONFIG.url+path),{headers:{'Authorization':CONFIG.authHeader,'Accept':'application/json'}});
+  if(!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+
+// LOAD DATA
+async function loadData(){
+  setLoading(true,'Conectando con EarthRanger...');
+  try{
+    const since=new Date(); since.setDate(since.getDate()-CONFIG.days);
+    const sinceStr=since.toISOString().split('T')[0];
+    let events=[],page=1,hasMore=true;
+    while(hasMore){
+      setLoading(true,`Cargando eventos página ${page}...`);
+      const d=await erFetch(`/api/v1.0/activity/events/?page_size=200&page=${page}&date_after=${sinceStr}&include_details=true`);
+      const res=(d.data&&d.data.results)||d.results||[];
+      events=events.concat(res);
+      const nxt=(d.data&&d.data.next)||d.next;
+      if(nxt&&page<20) page++; else hasMore=false;
+    }
+    ALL_EVENTS=events;
+    setLoading(true,'Cargando patrullajes...');
+    try{
+      const pd=await erFetch(`/api/v1.0/activity/patrols/?page_size=200&date_after=${sinceStr}`);
+      ALL_PATROLS=(pd.data&&pd.data.results)||pd.results||[];
+    }catch(e){ ALL_PATROLS=[]; }
+    processData();
+    setStatus(true,`${ALL_EVENTS.length} eventos · ${ALL_PATROLS.length} patrullajes`);
+    document.getElementById('last-upd').textContent='Act: '+new Date().toLocaleTimeString('es-HN');
+  }catch(e){
+    console.error(e); setStatus(false,'Error');
+    alert('Error: '+e.message);
+  }
+  setLoading(false);
+}
+
+// PROCESS
+function processData(){
+  FILTERED_EVENTS=[...ALL_EVENTS];
+  buildCatList();
+  renderAll();
+}
+function mapCat(e){
+  const raw=(e.event_category||e.event_type||'').toLowerCase().trim();
+  const disp=(e.event_type_display||'').toLowerCase().trim();
+  
+  // Búsqueda exacta en mapeo
+  if(CAT_MAP[raw]) return CAT_MAP[raw];
+  if(CAT_MAP[disp]) return CAT_MAP[disp];
+  
+  // Extrae palabras clave de cadenas largas (ej: "valle-aguan-sinaph_vida_silvestre")
+  const keywords=raw.split(/[-_\s]+/).map(w=>w.trim()).filter(w=>w.length>2);
+  
+  // Busca palabras clave conocidas
+  for(const kw of keywords){
+    if(CAT_MAP[kw]) return CAT_MAP[kw];
+  }
+  
+  // Búsqueda por patrón en la cadena completa
+  if(raw.includes('vida')||raw.includes('silvestre')||raw.includes('fauna')||raw.includes('flora')||raw.includes('biologico')||raw.includes('biológico'))
+    return 'Monitoreo Biológico';
+  if(raw.includes('amenaza')||raw.includes('incendio')||raw.includes('tala')||raw.includes('descombro')||raw.includes('quema'))
+    return 'Monitoreo de Amenazas';
+  if(raw.includes('actividad')||raw.includes('patrullaje')||raw.includes('patrulla')||raw.includes('información patrullaje'))
+    return 'Monitoreo de Actividades';
+  if(raw.includes('gestion')||raw.includes('gestión')||raw.includes('incidente')||raw.includes('tecnica')||raw.includes('técnica'))
+    return 'Gestión Técnica de Incidentes';
+  
+  // Default: intenta usar el display name si existe
+  if(disp) return disp.charAt(0).toUpperCase()+disp.slice(1);
+  
+  // Último recurso: retorna categoría agregada
+  return 'Sin categoría';
+}
+function getDate(e){ return e.time||e.created_at||e.updated_at||''; }
+function getCoords(e){
+  if(e.location&&e.location.latitude!=null) return [e.location.latitude,e.location.longitude];
+  if(e.geojson&&e.geojson.geometry){const g=e.geojson.geometry;if(g.type==='Point')return[g.coordinates[1],g.coordinates[0]];}
+  return null;
+}
+function getCatColor(cat){ return CAT_COLORS[cat]||'#64748b'; }
+
+function buildCatList(){
+  const counts={};
+  ALL_EVENTS.forEach(e=>{ const c=mapCat(e); counts[c]=(counts[c]||0)+1; });
+  const cats=Object.keys(counts).sort();
+  document.getElementById('cat-list').innerHTML=cats.map(c=>`
+    <label class="cat-item">
+      <input type="checkbox" class="cat-cb" value="${esc(c)}" checked>
+      <span class="cat-dot" style="background:${getCatColor(c)}"></span>
+      ${esc(c)}<span class="cat-count">${counts[c]||0}</span>
+    </label>`).join('');
+  document.getElementById('legend-items').innerHTML=cats.map(c=>`
+    <div class="leg-item"><span class="leg-dot" style="background:${getCatColor(c)}"></span>${esc(c)}</div>`).join('');
+}
+
+// FILTERS
+function applyFilters(){
+  const q=document.getElementById('search-input').value.toLowerCase();
+  const ds=document.getElementById('date-start').value;
+  const de=document.getElementById('date-end').value;
+  const cks=[...document.querySelectorAll('.cat-cb:checked')].map(cb=>cb.value);
+  const states=[...document.querySelectorAll('.state-cb:checked')].map(cb=>cb.value);
+  FILTERED_EVENTS=ALL_EVENTS.filter(e=>{
+    if(!cks.includes(mapCat(e))) return false;
+    if(states.length&&!states.includes(e.state||'new')) return false;
+    if(q){const t=(e.title||'')+' '+mapCat(e)+' '+(e.notes||'');if(!t.toLowerCase().includes(q))return false;}
+    const dt=getDate(e);
+    if(ds&&dt&&dt<ds)return false;
+    if(de&&dt&&dt>de+'T23:59:59')return false;
+    return true;
+  });
+  renderAll();
+}
+function clearFilters(){
+  document.getElementById('search-input').value='';
+  document.getElementById('date-start').value='';
+  document.getElementById('date-end').value='';
+  document.querySelectorAll('.cat-cb,.state-cb').forEach(cb=>cb.checked=true);
+  FILTERED_EVENTS=[...ALL_EVENTS]; renderAll();
+}
+
+// RENDER
+function renderAll(){ updateStats(); renderMap(); renderCharts(); if(TABLE_VISIBLE) renderTable(); }
+function updateStats(){
+  const thr=FILTERED_EVENTS.filter(e=>mapCat(e)==='Monitoreo de Amenazas').length;
+  document.getElementById('stat-total').textContent=FILTERED_EVENTS.length;
+  document.getElementById('stat-pat').textContent=ALL_PATROLS.length;
+  document.getElementById('stat-cats').textContent=new Set(FILTERED_EVENTS.map(e=>mapCat(e))).size;
+  document.getElementById('stat-thr').textContent=thr;
+  document.getElementById('stat-geo').textContent=FILTERED_EVENTS.filter(e=>getCoords(e)).length;
+}
+
+// MAP
+function initMap(){
+  if(MAP_INSTANCE)return;
+  const s=localStorage.getItem('er_settings');
+  const defLayer=s?JSON.parse(s).defaultLayer||'dark':'dark';
+  MAP_INSTANCE=L.map('map',{zoomControl:true}).setView([14.9,-86.8],7);
+  TILE_LAYER=L.tileLayer(MAP_LAYERS[defLayer],{attribution:'© OpenStreetMap',maxZoom:19}).addTo(MAP_INSTANCE);
+  MARKER_LAYER=L.layerGroup().addTo(MAP_INSTANCE);
+}
+function setLayer(name){
+  document.querySelectorAll('.map-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('lyr-'+name).classList.add('active');
+  if(TILE_LAYER) MAP_INSTANCE.removeLayer(TILE_LAYER);
+  TILE_LAYER=L.tileLayer(MAP_LAYERS[name],{attribution:'© OpenStreetMap',maxZoom:19}).addTo(MAP_INSTANCE);
+}
+function renderMap(){
+  if(!MAP_INSTANCE)return;
+  MARKER_LAYER.clearLayers();
+  const geo=FILTERED_EVENTS.filter(e=>getCoords(e));
+  document.getElementById('map-count').innerHTML=`Mostrando <strong>${geo.length}</strong> de ${FILTERED_EVENTS.length} eventos`;
+  geo.forEach(e=>{
+    const coords=getCoords(e), cat=mapCat(e), color=getCatColor(cat);
+    const dt=getDate(e)?new Date(getDate(e)).toLocaleString('es-HN'):'—';
+    const icon=L.divIcon({className:'',html:`<div style="width:10px;height:10px;border-radius:50%;background:${color};opacity:0.85;"></div>`,iconSize:[10,10],iconAnchor:[5,5]});
+    const m=L.marker(coords,{icon});
+    m.bindPopup(`<div class="pu-title">${esc(e.title||cat)}</div>
+      <div class="pu-row"><strong>Categoría:</strong> ${esc(cat)}</div>
+      <div class="pu-row"><strong>Tipo:</strong> ${esc(e.event_type||'—')}</div>
+      <div class="pu-row"><strong>Fecha:</strong> ${dt}</div>
+      <div class="pu-row"><strong>Prioridad:</strong> ${esc(e.priority_label||'—')}</div>
+      <div class="pu-row"><strong>Estado:</strong> ${esc(e.state||'—')}</div>
+      <div class="pu-row"><strong>Coords:</strong> ${coords[0].toFixed(4)}, ${coords[1].toFixed(4)}</div>`);
+    MARKER_LAYER.addLayer(m);
+  });
+  if(geo.length>0) MAP_INSTANCE.fitBounds(geo.map(e=>getCoords(e)),{padding:[30,30],maxZoom:12});
+}
+
+// CHARTS
+function renderCharts(){ renderPie(); renderBar(); renderPriority(); renderPatrols(); renderLine(); }
+
+function renderPie(){
+  const counts={};
+  FILTERED_EVENTS.forEach(e=>{ const c=mapCat(e); counts[c]=(counts[c]||0)+1; });
+  const sorted=Object.entries(counts).sort((a,b)=>b[1]-a[1]);
+  const labels=sorted.map(x=>x[0]), data=sorted.map(x=>x[1]);
+  const colors=labels.map(l=>getCatColor(l));
+  if(CHARTS.pie)CHARTS.pie.destroy();
+  CHARTS.pie=new Chart(document.getElementById('pie-chart'),{
+    type:'doughnut',
+    data:{labels,datasets:[{data,backgroundColor:colors.map(c=>c+'cc'),borderColor:colors,borderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{
+      legend:{position:'right',labels:{color:'#8abdb8',font:{size:9,family:'Barlow'},boxWidth:9,padding:6}},
+      tooltip:tTip()
+    }}
+  });
+}
+function renderBar(){
+  const counts={};
+  FILTERED_EVENTS.forEach(e=>{const d=getDate(e);if(!d)return;const day=d.substring(0,10);counts[day]=(counts[day]||0)+1;});
+  const sorted=Object.keys(counts).sort();
+  const labels=sorted.map(d=>new Date(d+'T12:00:00').toLocaleDateString('es-HN',{day:'2-digit',month:'short'}));
+  const data=sorted.map(d=>counts[d]);
+  if(CHARTS.bar)CHARTS.bar.destroy();
+  CHARTS.bar=new Chart(document.getElementById('bar-chart'),{type:'bar',
+    data:{labels,datasets:[{label:'Eventos',data,backgroundColor:'#2a9d8f55',borderColor:'#2a9d8f',borderWidth:1.5,borderRadius:3}]},
+    options:cOpts()});
+}
+function renderPriority(){
+  const pc={300:0,200:0,100:0,0:0};
+  FILTERED_EVENTS.filter(e=>mapCat(e)==='Monitoreo de Amenazas').forEach(e=>{
+    const p=e.priority||0;
+    if(p>=300)pc[300]++; else if(p>=200)pc[200]++; else if(p>=100)pc[100]++; else pc[0]++;
+  });
+  const labels=['Alta','Media','Verde','N/A'], data=[pc[300],pc[200],pc[100],pc[0]];
+  const colors=['#ef4444','#f59e0b','#52b788','#64748b'];
+  if(CHARTS.pri)CHARTS.pri.destroy();
+  CHARTS.pri=new Chart(document.getElementById('pri-chart'),{type:'bar',
+    data:{labels,datasets:[{label:'Amenazas',data,backgroundColor:colors.map(c=>c+'88'),borderColor:colors,borderWidth:1.5,borderRadius:3}]},
+    options:cOpts()});
+}
+function renderPatrols(){
+  const tc={};
+  ALL_PATROLS.forEach(p=>{const t=p.patrol_type?.name||'Sin tipo';tc[t]=(tc[t]||0)+1;});
+  if(!Object.keys(tc).length){if(CHARTS.pat)CHARTS.pat.destroy();return;}
+  const labels=Object.keys(tc), data=labels.map(l=>tc[l]);
+  const colors=['#52b788','#e9c46a','#4895ef','#e76f51','#c77dff'];
+  if(CHARTS.pat)CHARTS.pat.destroy();
+  CHARTS.pat=new Chart(document.getElementById('pat-chart'),{type:'bar',
+    data:{labels,datasets:[{label:'Patrullajes',data,backgroundColor:colors.map(c=>c+'88'),borderColor:colors,borderWidth:1.5,borderRadius:3}]},
+    options:cOpts()});
+}
+function renderLine(){
+  const counts={};
+  FILTERED_EVENTS.forEach(e=>{const d=getDate(e);if(!d)return;const day=d.substring(0,10);counts[day]=(counts[day]||0)+1;});
+  const sorted=Object.keys(counts).sort(); let cum=0;
+  const labels=sorted.map(d=>new Date(d+'T12:00:00').toLocaleDateString('es-HN',{day:'2-digit',month:'short'}));
+  const data=sorted.map(d=>{cum+=counts[d];return cum;});
+  if(CHARTS.line)CHARTS.line.destroy();
+  CHARTS.line=new Chart(document.getElementById('line-chart'),{type:'line',
+    data:{labels,datasets:[{label:'Acumulado',data,borderColor:'#52b788',backgroundColor:'rgba(82,183,136,.12)',fill:true,tension:.4,pointRadius:2,borderWidth:2}]},
+    options:cOpts()});
+}
+function cOpts(){
+  return{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:tTip()},
+    scales:{
+      x:{ticks:{color:'#4a7a76',font:{size:9},maxRotation:45},grid:{color:'#1e4040'}},
+      y:{ticks:{color:'#4a7a76',font:{size:9}},grid:{color:'#1e4040'}}
+    }};
+}
+function tTip(){return{backgroundColor:'#193330',titleColor:'#e8f4f2',bodyColor:'#8abdb8',borderColor:'#2a5a58',borderWidth:1,padding:8};}
+
+// TABLE
+function toggleTable(){
+  TABLE_VISIBLE=!TABLE_VISIBLE;
+  document.getElementById('table-panel').classList.toggle('visible',TABLE_VISIBLE);
+  document.getElementById('toggle-table').textContent=TABLE_VISIBLE?'✕ Cerrar tabla':'📋 Ver Tabla';
+  if(TABLE_VISIBLE)renderTable();
+  if(!TABLE_VISIBLE&&MAP_INSTANCE)setTimeout(()=>MAP_INSTANCE.invalidateSize(),100);
+}
+function renderTable(){
+  if(!TABLE_VISIBLE)return;
+  document.getElementById('tbl-count').textContent=FILTERED_EVENTS.length+' eventos';
+  const tbody=document.getElementById('table-body');
+  if(!FILTERED_EVENTS.length){tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:24px;color:var(--text-dim);">Sin eventos</td></tr>`;return;}
+  tbody.innerHTML=FILTERED_EVENTS.slice(0,500).map(e=>{
+    const cat=mapCat(e), color=getCatColor(cat);
+    const dt=getDate(e)?new Date(getDate(e)).toLocaleDateString('es-HN',{day:'2-digit',month:'short',year:'numeric'})+' '+new Date(getDate(e)).toLocaleTimeString('es-HN',{hour:'2-digit',minute:'2-digit'}):'—';
+    const coords=getCoords(e);
+    const state=e.state||'—';
+    const sc=state==='active'?'#52b788':state==='resolved'?'#8abdb8':'#e9c46a';
+    const rep=e.reported_by?.name||e.reported_by?.username||'—';
+    const pri=e.priority_label||'—';
+    const priC=e.priority>=300?'#ef4444':e.priority>=200?'#f59e0b':'#52b788';
+    return`<tr>
+      <td style="font-size:.7rem;white-space:nowrap;">${dt}</td>
+      <td><span class="badge" style="background:${color}22;color:${color};border:1px solid ${color}44">${esc(cat)}</span></td>
+      <td style="font-size:.7rem;">${esc(e.event_type||'—')}</td>
+      <td style="max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="${esc(e.title||'')}">${esc(e.title||'—')}</td>
+      <td><span style="color:${priC};font-size:.7rem;">${esc(pri)}</span></td>
+      <td><span style="color:${sc};font-size:.7rem;">${esc(state)}</span></td>
+      <td style="font-size:.7rem;">${esc(rep)}</td>
+      <td style="font-size:.68rem;color:var(--text-dim);font-family:monospace;">${coords?`${coords[0].toFixed(3)},${coords[1].toFixed(3)}`:'—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+// HELPERS
+function setLoading(on,msg){ document.getElementById('loading').style.display=on?'flex':'none'; if(msg)document.getElementById('loading-msg').textContent=msg; }
+function setStatus(ok,txt){ document.getElementById('status-dot').className='dot'+(ok?' on':''); document.getElementById('status-text').textContent=txt; }
+function esc(s){ if(!s)return''; return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+// INIT
+window.addEventListener('DOMContentLoaded',()=>{
+  loadSettings();
+  
+  // Cargar última sesión si existe
+  const lastRegion=localStorage.getItem('er_last_region');
+  if(lastRegion){
+    const saved=localStorage.getItem(lastRegion);
+    if(saved){
+      try{
+        const c=JSON.parse(saved);
+        document.getElementById('cfg-url').value=c.url||'';
+        document.getElementById('cfg-token').value=c.token||'';
+        document.getElementById('cfg-days').value=c.days||30;
+        
+        // Si hay authHeader guardado, conecta automáticamente
+        if(c.url&&c.authHeader){
+          CONFIG=c;
+          setTimeout(()=>{
+            hideLogin();
+            document.getElementById('site-label').textContent=c.url;
+            document.getElementById('app').style.display='flex';
+            updateRegionSelector();
+            initMap();
+            loadData();
+            startRefresh();
+          },500);
+        }
+      }catch(e){}
+    }
+  }
+  document.getElementById('search-input').addEventListener('input',applyFilters);
+});
+</script>
+</body>
+</html>
