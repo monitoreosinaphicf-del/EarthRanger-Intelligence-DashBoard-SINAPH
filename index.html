@@ -404,11 +404,14 @@ function switchRegion(){
 
 async function connect(){
   const url     = document.getElementById('cfg-url').value.trim().replace(/\/$/,'');
-  const token   = document.getElementById('cfg-token').value.trim();
+  let token   = document.getElementById('cfg-token').value.trim();
   const days    = parseInt(document.getElementById('cfg-days').value)||30;
   
   if(!url){ showErr('Completa la URL.'); return; }
   if(!token){ showErr('Ingresa un token de acceso.'); return; }
+  
+  token = token.replace(/^(Bearer|Token)\s+/i,'').trim();
+  if(!token){ showErr('El token no puede estar vacío. Ingresa solo el valor del token.'); return; }
   
   const btn=document.getElementById('btn-connect');
   btn.textContent='Verificando acceso...'; btn.disabled=true;
@@ -423,7 +426,7 @@ async function connect(){
     const proxy = localStorage.getItem('er_proxy') || '';
     if(proxy) testPath=proxy+encodeURIComponent(testUrl);
     const testResp=await fetch(testPath,{headers:{'Authorization':authHeader,'Accept':'application/json'}});
-    if(!testResp.ok) throw new Error(`HTTP ${testResp.status} — Token inválido o sin permisos.`);
+    if(!testResp.ok) throw new Error(`HTTP ${testResp.status} — Token inválido o sin permisos. Revisa que el token sea correcto y no incluyas 'Token ' o 'Bearer '.`);
     
     const regionKey='site_'+btoa(url).substring(0,16);
     CONFIG={region:url,url,authHeader,days,token};
